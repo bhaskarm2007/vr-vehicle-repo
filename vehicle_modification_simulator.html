@@ -1,0 +1,2685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>ApexSim 3D - Vehicle Modification & Engineering Simulator</title>
+  
+  <!-- A-Frame VR Framework (1.5.0) -->
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+  
+  <!-- Google Fonts for Modern Automotive Telemetry UI -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       ApexSim 3D - Modern Automotive Cyber/Garage Design System
+       ========================================================================== */
+    :root {
+      --bg-dark: #07090e;
+      --bg-panel: rgba(13, 17, 27, 0.85);
+      --bg-card: rgba(22, 28, 44, 0.75);
+      --border-color: rgba(0, 240, 255, 0.2);
+      --border-glow: rgba(0, 240, 255, 0.5);
+      --accent-cyan: #00f0ff;
+      --accent-amber: #ffb400;
+      --accent-crimson: #ff2a5f;
+      --accent-green: #00ff88;
+      --text-main: #f0f4fc;
+      --text-muted: #8e9bb4;
+      --font-ui: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+      --panel-radius: 14px;
+      --card-radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-dark);
+      font-family: var(--font-ui);
+      color: var(--text-main);
+    }
+
+    /* A-Frame container */
+    #scene-container {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* Desktop & Mobile UI Overlay Layer */
+    #ui-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 10;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    /* Top Navigation & Header Bar */
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--panel-radius);
+      padding: 10px 20px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    .logo-container {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-badge {
+      background: linear-gradient(135deg, var(--accent-cyan), #0077ff);
+      color: #000;
+      font-weight: 900;
+      font-size: 16px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      letter-spacing: 1px;
+    }
+
+    .logo-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      background: linear-gradient(90deg, #fff, #9ec5ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .header-modes {
+      display: flex;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 4px;
+      border-radius: 10px;
+      gap: 4px;
+    }
+
+    .mode-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .mode-btn.active {
+      background: var(--accent-cyan);
+      color: #000;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.4);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      color: var(--text-main);
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.2);
+    }
+
+    /* Main Workspace Panels */
+    .workspace-container {
+      display: flex;
+      justify-content: space-between;
+      height: calc(100% - 130px);
+      margin: 12px 0;
+      gap: 16px;
+      pointer-events: none;
+    }
+
+    /* Left Panel: Modification Customizer */
+    .left-panel {
+      width: 380px;
+      max-width: 90vw;
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--panel-radius);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+      transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .panel-header {
+      padding: 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent-cyan);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .category-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 8px 12px;
+      background: rgba(0, 0, 0, 0.3);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .category-tab {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: var(--font-ui);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 7px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.2s;
+    }
+
+    .category-tab:hover {
+      color: #fff;
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .category-tab.active {
+      background: rgba(0, 240, 255, 0.15);
+      color: var(--accent-cyan);
+      border: 1px solid var(--accent-cyan);
+    }
+
+    .panel-scroll-content {
+      padding: 14px;
+      overflow-y: auto;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel-scroll-content::-webkit-scrollbar {
+      width: 4px;
+    }
+    .panel-scroll-content::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+
+    /* Component Option Cards */
+    .part-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: var(--card-radius);
+      padding: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+
+    .part-card:hover {
+      border-color: rgba(0, 240, 255, 0.4);
+      background: rgba(30, 40, 60, 0.85);
+      transform: translateY(-1px);
+    }
+
+    .part-card.active {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.08);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.15);
+    }
+
+    .part-card.active::before {
+      content: 'INSTALLED';
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      font-size: 9px;
+      font-weight: 800;
+      background: var(--accent-cyan);
+      color: #000;
+      padding: 2px 6px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .part-name {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #fff;
+    }
+
+    .part-desc {
+      font-size: 11px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-bottom: 8px;
+    }
+
+    .part-stats-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .stat-tag {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+    }
+
+    .stat-tag.pos {
+      background: rgba(0, 255, 136, 0.15);
+      color: var(--accent-green);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+
+    .stat-tag.neg {
+      background: rgba(255, 42, 95, 0.15);
+      color: var(--accent-crimson);
+      border: 1px solid rgba(255, 42, 95, 0.3);
+    }
+
+    .stat-tag.neutral {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-muted);
+    }
+
+    /* Paint Shop Selector */
+    .paint-selector {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      padding: 10px;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: var(--card-radius);
+    }
+
+    .paint-swatch {
+      width: 100%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .paint-swatch:hover {
+      transform: scale(1.15);
+    }
+
+    .paint-swatch.active {
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+    }
+
+    /* Right Panel: Live Engineering Dashboard & Dyno */
+    .right-panel {
+      width: 410px;
+      max-width: 90vw;
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--panel-radius);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.6);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      pointer-events: auto;
+    }
+
+    .dashboard-header {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .score-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(0, 240, 255, 0.1);
+      border: 1px solid var(--accent-cyan);
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .score-val {
+      font-size: 16px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: var(--accent-cyan);
+    }
+
+    /* Live Telemetry Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      padding: 12px;
+    }
+
+    .metric-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: var(--card-radius);
+      padding: 10px 12px;
+      position: relative;
+    }
+
+    .metric-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+
+    .metric-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-delta {
+      font-size: 10px;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    .metric-delta.improved {
+      color: var(--accent-green);
+      background: rgba(0, 255, 136, 0.15);
+    }
+
+    .metric-delta.worsened {
+      color: var(--accent-crimson);
+      background: rgba(255, 42, 95, 0.15);
+    }
+
+    .metric-value-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: #fff;
+    }
+
+    .metric-unit {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .metric-bar-bg {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 2px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+
+    .metric-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #0077ff, var(--accent-cyan));
+      border-radius: 2px;
+      transition: width 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    /* Dyno / Speed Chart Container */
+    .chart-container {
+      padding: 8px 14px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: var(--card-radius);
+      margin: 0 12px 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    #dyno-canvas {
+      width: 100%;
+      height: 90px;
+      display: block;
+      border-radius: 4px;
+    }
+
+    /* Engineering Knowledge & Trade-Offs Box */
+    .edu-card {
+      margin: 0 12px 12px 12px;
+      background: rgba(0, 240, 255, 0.04);
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      border-radius: var(--card-radius);
+      padding: 10px 12px;
+    }
+
+    .edu-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .edu-text {
+      font-size: 11px;
+      line-height: 1.45;
+      color: #cad6ec;
+    }
+
+    /* Bottom Presets & Controls Bar */
+    .bottom-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-color);
+      border-radius: var(--panel-radius);
+      padding: 10px 18px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6);
+      gap: 12px;
+    }
+
+    .presets-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      max-width: 65vw;
+      padding-bottom: 2px;
+    }
+
+    .preset-chip {
+      background: var(--bg-card);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-main);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 20px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.2s ease;
+    }
+
+    .preset-chip:hover {
+      border-color: var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.15);
+      color: #fff;
+    }
+
+    .preset-chip.active {
+      background: var(--accent-cyan);
+      color: #000;
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.35);
+    }
+
+    .action-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent-cyan), #0077ff);
+      color: #000;
+      border: none;
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 18px;
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.3);
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-primary:hover {
+      transform: scale(1.03);
+      box-shadow: 0 0 24px rgba(0, 240, 255, 0.5);
+    }
+
+    .btn-danger {
+      background: rgba(255, 42, 95, 0.15);
+      border: 1px solid var(--accent-crimson);
+      color: var(--accent-crimson);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-danger:hover {
+      background: var(--accent-crimson);
+      color: #fff;
+    }
+
+    /* Simulation Mode Overlay Modal / Test Track HUD */
+    .sim-overlay {
+      position: absolute;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-panel);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--panel-radius);
+      padding: 20px 30px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 240, 255, 0.2);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+      z-index: 20;
+      pointer-events: auto;
+      min-width: 480px;
+      max-width: 90vw;
+    }
+
+    .sim-overlay.active {
+      display: flex;
+      animation: fadeInPop 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeInPop {
+      from { opacity: 0; transform: translate(-50%, -20px) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, 0) scale(1); }
+    }
+
+    .drag-lights {
+      display: flex;
+      gap: 14px;
+      background: #111;
+      padding: 10px 20px;
+      border-radius: 12px;
+      border: 2px solid #222;
+    }
+
+    .tree-light {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #2a2a2a;
+      transition: background 0.15s, box-shadow 0.15s;
+    }
+    .tree-light.yellow.lit { background: #ffcc00; box-shadow: 0 0 20px #ffcc00; }
+    .tree-light.green.lit { background: #00ff66; box-shadow: 0 0 25px #00ff66; }
+    .tree-light.red.lit { background: #ff2a5f; box-shadow: 0 0 25px #ff2a5f; }
+
+    .test-speedo {
+      font-size: 54px;
+      font-family: var(--font-mono);
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 0 20px rgba(0, 240, 255, 0.6);
+      line-height: 1;
+    }
+
+    .test-telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      width: 100%;
+    }
+
+    .test-telemetry-item {
+      background: rgba(0, 0, 0, 0.4);
+      padding: 8px 12px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    /* Comparison Modal */
+    .compare-modal {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 650px;
+      max-width: 95vw;
+      background: var(--bg-panel);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--border-glow);
+      border-radius: var(--panel-radius);
+      padding: 24px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.9);
+      display: none;
+      flex-direction: column;
+      gap: 16px;
+      z-index: 30;
+      pointer-events: auto;
+    }
+
+    .compare-modal.active {
+      display: flex;
+      animation: fadeInPopCenter 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes fadeInPopCenter {
+      from { opacity: 0; transform: translate(-50%, -48%) scale(0.95); }
+      to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .compare-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .compare-table th {
+      padding: 10px;
+      text-align: left;
+      color: var(--text-muted);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-ui);
+      font-weight: 700;
+    }
+
+    .compare-table td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    /* Meta Quest 3S VR Hint / Tooltip */
+    .vr-instruction-pill {
+      position: absolute;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 20px;
+      padding: 6px 16px;
+      font-size: 11px;
+      color: var(--text-muted);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Mobile Responsive Optimizations */
+    @media (max-width: 1024px) {
+      .workspace-container {
+        flex-direction: column;
+        overflow-y: auto;
+        pointer-events: auto;
+      }
+      .left-panel, .right-panel {
+        width: 100%;
+        max-height: 280px;
+      }
+      .header-modes {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       A-FRAME 3D SCENE (Meta Quest 3S & Desktop WebXR Ready)
+       ======================================================================== -->
+  <div id="scene-container">
+    <a-scene 
+      id="main-scene" 
+      embedded 
+      renderer="antialias: true; colorManagement: true; physicallyCorrectLights: true; powerPreference: high-performance"
+      vr-mode-ui="enabled: true"
+      cursor="rayOrigin: mouse"
+      raycaster="objects: .clickable, .car-part, .vr-ui; far: 30">
+      
+      <!-- Asset Management -->
+      <a-assets>
+        <canvas id="vr-hud-canvas" width="1024" height="640"></canvas>
+      </a-assets>
+
+      <!-- Atmospheric Garage Lighting & Environment -->
+      <a-sky color="#06080d"></a-sky>
+      
+      <!-- Studio Showroom Floor with Reflective Grid -->
+      <a-plane 
+        id="studio-floor"
+        position="0 0 0" 
+        rotation="-90 0 0" 
+        width="60" 
+        height="60" 
+        color="#0a0d16" 
+        material="roughness: 0.25; metalness: 0.8; wireframe: false">
+      </a-plane>
+
+      <!-- Neon Showroom Ground Circle Plinth -->
+      <a-ring 
+        position="0 0.01 0" 
+        rotation="-90 0 0" 
+        radius-inner="3.3" 
+        radius-outer="3.4" 
+        color="#00f0ff" 
+        material="shader: flat; opacity: 0.8">
+      </a-ring>
+      
+      <a-ring 
+        position="0 0.008 0" 
+        rotation="-90 0 0" 
+        radius-inner="4.6" 
+        radius-outer="4.65" 
+        color="#ff2a5f" 
+        material="shader: flat; opacity: 0.4">
+      </a-ring>
+
+      <!-- Studio Lights -->
+      <a-entity light="type: ambient; color: #64748b; intensity: 0.8"></a-entity>
+      <a-entity id="main-spotlight" light="type: spot; color: #ffffff; intensity: 3.2; angle: 45; penumbra: 0.6; target: #vehicle-root" position="3 5 3"></a-entity>
+      <a-entity light="type: spot; color: #00f0ff; intensity: 1.8; angle: 55; penumbra: 0.8; target: #vehicle-root" position="-4 3 -3"></a-entity>
+      <a-entity light="type: spot; color: #ff2a5f; intensity: 1.5; angle: 55; penumbra: 0.8; target: #vehicle-root" position="0 3 -4"></a-entity>
+      
+      <!-- Studio Overhead Light Rig Frame -->
+      <a-box position="0 5.5 0" width="7" height="0.1" depth="4" color="#1e293b" material="roughness: 0.9; metalness: 0.1">
+        <a-plane position="0 -0.06 0" rotation="90 0 0" width="6.6" height="3.6" color="#ffffff" material="shader: flat; opacity: 0.9"></a-plane>
+      </a-box>
+
+      <!-- Dynamic Test Track Ground Grid (Active during drag/slalom test) -->
+      <a-entity id="test-track-grid" position="0 0 0" visible="false">
+        <a-plane id="drag-track-strip" position="0 0.02 -50" rotation="-90 0 0" width="12" height="150" color="#111622" material="roughness: 0.8; metalness: 0.2"></a-plane>
+        <!-- Center line stripes -->
+        <a-plane position="0 0.03 -50" rotation="-90 0 0" width="0.3" height="150" color="#ffcc00" material="shader: flat; opacity: 0.7"></a-plane>
+        <!-- Distance Marker Boards -->
+        <a-entity id="track-markers"></a-entity>
+      </a-entity>
+
+      <!-- ====================================================================
+           VEHICLE ROOT ENTITY (Procedural Modular 3D Sports Coupe)
+           ==================================================================== -->
+      <a-entity id="vehicle-root" position="0 0 0" rotation="0 -35 0">
+        
+        <!-- Car Body Sub-assembly (Moves up/down with suspension height) -->
+        <a-entity id="car-chassis" position="0 0.35 0">
+          
+          <!-- Main Monocoque Sports Coupe Cabin & Hull -->
+          <a-box id="body-main" class="clickable car-part" position="0 0.28 0" width="1.74" height="0.48" depth="3.8" color="#00f0ff" material="roughness: 0.2; metalness: 0.85"></a-box>
+          
+          <!-- Aerodynamic Sloped Front Hood -->
+          <a-box id="body-hood" class="clickable car-part" position="0 0.38 1.1" rotation="9 0 0" width="1.68" height="0.22" depth="1.5" color="#00f0ff" material="roughness: 0.2; metalness: 0.85"></a-box>
+          <a-box id="body-hood-lip" position="0 0.24 1.85" width="1.66" height="0.14" depth="0.25" color="#00f0ff" material="roughness: 0.2; metalness: 0.85"></a-box>
+          
+          <!-- Functional Hood Vent Scoops -->
+          <a-box id="hood-scoop-left" position="-0.4 0.49 1.1" rotation="9 0 0" width="0.24" height="0.04" depth="0.45" color="#111" material="roughness: 0.5"></a-box>
+          <a-box id="hood-scoop-right" position="0.4 0.49 1.1" rotation="9 0 0" width="0.24" height="0.04" depth="0.45" color="#111" material="roughness: 0.5"></a-box>
+
+          <!-- Glass Canopy (Windshield, Roof, Rear Fastback Window) -->
+          <a-box id="cockpit-roof" position="0 0.82 -0.2" width="1.38" height="0.5" depth="1.7" color="#00f0ff" material="roughness: 0.2; metalness: 0.85"></a-box>
+          
+          <!-- Front Windshield -->
+          <a-box position="0 0.72 0.7" rotation="-38 0 0" width="1.34" height="0.06" depth="0.75" color="#151e2e" material="roughness: 0.1; metalness: 0.9; opacity: 0.85"></a-box>
+          
+          <!-- Rear Sloped Window -->
+          <a-box position="0 0.7 -1.1" rotation="34 0 0" width="1.34" height="0.06" depth="0.85" color="#151e2e" material="roughness: 0.1; metalness: 0.9; opacity: 0.85"></a-box>
+          
+          <!-- Side Windows Left & Right -->
+          <a-box position="-0.68 0.78 -0.2" width="0.04" height="0.36" depth="1.3" color="#151e2e" material="roughness: 0.1; metalness: 0.9; opacity: 0.85"></a-box>
+          <a-box position="0.68 0.78 -0.2" width="0.04" height="0.36" depth="1.3" color="#151e2e" material="roughness: 0.1; metalness: 0.9; opacity: 0.85"></a-box>
+
+          <!-- Front Bumper & High-Flow Radiator Grille -->
+          <a-box position="0 0.12 1.88" width="1.7" height="0.34" depth="0.2" color="#0b0e14" material="roughness: 0.8; metalness: 0.3"></a-box>
+          <a-box id="front-grille-mesh" position="0 0.08 1.98" width="1.3" height="0.22" depth="0.04" color="#05070a" material="roughness: 0.9; wireframe: true"></a-box>
+          
+          <!-- Cyber LED Headlights -->
+          <a-box id="headlight-left" position="-0.65 0.32 1.88" rotation="0 15 0" width="0.36" height="0.1" depth="0.1" color="#ffffff" material="shader: flat; opacity: 0.95"></a-box>
+          <a-box id="headlight-right" position="0.65 0.32 1.88" rotation="0 -15 0" width="0.36" height="0.1" depth="0.1" color="#ffffff" material="shader: flat; opacity: 0.95"></a-box>
+
+          <!-- Rear Bumper & LED Cyber Taillight Bar -->
+          <a-box position="0 0.2 -1.88" width="1.7" height="0.4" depth="0.2" color="#0b0e14" material="roughness: 0.8; metalness: 0.3"></a-box>
+          <a-box id="taillight-bar" position="0 0.36 -1.98" width="1.58" height="0.08" depth="0.04" color="#ff1133" material="shader: flat; opacity: 0.95"></a-box>
+
+          <!-- Engine Bay (Underhood Components - Revealed in Inspection/Exploded View) -->
+          <a-entity id="engine-bay" position="0 0.28 1.1">
+            <!-- Engine Block Mesh (Procedural) -->
+            <a-box id="engine-block" class="clickable car-part" position="0 0 0" width="0.75" height="0.4" depth="0.7" color="#334155" material="roughness: 0.4; metalness: 0.7"></a-box>
+            <!-- Valve Cover -->
+            <a-box id="valve-cover" position="0 0.22 0" width="0.65" height="0.08" depth="0.6" color="#dc2626" material="roughness: 0.3; metalness: 0.5"></a-box>
+            <!-- Intake Manifold / Plenum -->
+            <a-cylinder id="intake-plenum" position="0 0.28 -0.1" rotation="0 0 90" radius="0.08" height="0.55" color="#1e293b"></a-cylinder>
+            <!-- Air Filters -->
+            <a-cylinder id="air-filter-1" position="-0.38 0.2 0.2" rotation="90 30 0" radius="0.08" height="0.2" color="#2563eb"></a-cylinder>
+          </a-entity>
+
+          <!-- Front-Mount Intercooler / Turbo Piping Assembly -->
+          <a-entity id="turbo-assembly" position="0 0.08 1.94">
+            <a-box id="intercooler-core" class="clickable car-part" position="0 0 0" width="1.1" height="0.2" depth="0.08" color="#94a3b8" material="roughness: 0.2; metalness: 0.9"></a-box>
+            <a-torus id="charge-pipe-left" position="-0.52 0.05 -0.1" rotation="0 90 0" radius="0.1" radius-tubular="0.025" color="#0284c7"></a-torus>
+            <a-torus id="charge-pipe-right" position="0.52 0.05 -0.1" rotation="0 90 0" radius="0.1" radius-tubular="0.025" color="#0284c7"></a-torus>
+          </a-entity>
+
+          <!-- Interior & Weight Reduction Components -->
+          <a-entity id="interior-cockpit" position="0 0.55 -0.2">
+            <!-- Steering Wheel & Dashboard -->
+            <a-torus position="-0.32 0.08 0.35" rotation="20 0 0" radius="0.14" radius-tubular="0.02" color="#111"></a-torus>
+            <a-box position="0 0.04 0.45" width="1.2" height="0.2" depth="0.25" color="#1e293b"></a-box>
+            
+            <!-- Driver & Passenger Bucket Seats -->
+            <a-box id="seat-driver" class="clickable car-part" position="-0.32 -0.1 -0.1" width="0.42" height="0.55" depth="0.45" color="#0f172a" material="roughness: 0.6"></a-box>
+            <a-box id="seat-passenger" class="clickable car-part" position="0.32 -0.1 -0.1" width="0.42" height="0.55" depth="0.45" color="#0f172a" material="roughness: 0.6"></a-box>
+            
+            <!-- Welded Competition Roll Cage (Visible in Race spec) -->
+            <a-entity id="roll-cage" visible="false">
+              <a-cylinder position="-0.55 0.1 -0.55" radius="0.022" height="0.75" color="#ff2a5f"></a-cylinder>
+              <a-cylinder position="0.55 0.1 -0.55" radius="0.022" height="0.75" color="#ff2a5f"></a-cylinder>
+              <a-cylinder position="0 0.46 -0.55" rotation="0 0 90" radius="0.022" height="1.1" color="#ff2a5f"></a-cylinder>
+              <a-cylinder position="0 0.1 -0.55" rotation="0 0 45" radius="0.02" height="1.4" color="#ff2a5f"></a-cylinder>
+            </a-entity>
+          </a-entity>
+
+          <!-- Exhaust System (Underbody & Tailpipes) -->
+          <a-entity id="exhaust-system" position="0 -0.05 -1.95">
+            <a-cylinder id="exhaust-tip-left" class="clickable car-part" position="-0.45 0 0" rotation="90 0 0" radius="0.055" height="0.2" color="#94a3b8" material="roughness: 0.1; metalness: 0.95"></a-cylinder>
+            <a-cylinder id="exhaust-tip-right" class="clickable car-part" position="0.45 0 0" rotation="90 0 0" radius="0.055" height="0.2" color="#94a3b8" material="roughness: 0.1; metalness: 0.95"></a-cylinder>
+            
+            <!-- Inner Exhaust Flame / Smoke Glow -->
+            <a-sphere id="exhaust-glow-left" position="-0.45 0 -0.08" radius="0.045" color="#00f0ff" material="shader: flat; opacity: 0" visible="true"></a-sphere>
+            <a-sphere id="exhaust-glow-right" position="0.45 0 -0.08" radius="0.045" color="#00f0ff" material="shader: flat; opacity: 0" visible="true"></a-sphere>
+          </a-entity>
+
+          <!-- Aerodynamic Body Kit Add-ons -->
+          <!-- 1. Front Carbon Splitter -->
+          <a-entity id="aero-splitter" visible="false">
+            <a-box position="0 -0.05 1.98" width="1.84" height="0.03" depth="0.32" color="#111827" material="roughness: 0.4; metalness: 0.6"></a-box>
+            <!-- Strut Rods -->
+            <a-cylinder position="-0.4 0.08 2.05" rotation="20 0 0" radius="0.008" height="0.25" color="#cbd5e1"></a-cylinder>
+            <a-cylinder position="0.4 0.08 2.05" rotation="20 0 0" radius="0.008" height="0.25" color="#cbd5e1"></a-cylinder>
+          </a-entity>
+
+          <!-- 2. Carbon Side Skirts -->
+          <a-entity id="aero-side-skirts" visible="false">
+            <a-box position="-0.89 -0.02 0" width="0.08" height="0.04" depth="2.3" color="#111827" material="roughness: 0.4; metalness: 0.6"></a-box>
+            <a-box position="0.89 -0.02 0" width="0.08" height="0.04" depth="2.3" color="#111827" material="roughness: 0.4; metalness: 0.6"></a-box>
+          </a-entity>
+
+          <!-- 3. Rear Venturi Diffuser -->
+          <a-entity id="aero-diffuser" visible="false">
+            <a-box position="0 -0.02 -1.95" rotation="-12 0 0" width="1.6" height="0.04" depth="0.5" color="#111827" material="roughness: 0.4; metalness: 0.6"></a-box>
+            <a-box position="-0.3 -0.02 -1.95" rotation="-12 0 0" width="0.02" height="0.12" depth="0.5" color="#111827"></a-box>
+            <a-box position="0.3 -0.02 -1.95" rotation="-12 0 0" width="0.02" height="0.12" depth="0.5" color="#111827"></a-box>
+          </a-entity>
+
+          <!-- 4. High-Downforce GT Wing Spoiler -->
+          <a-entity id="aero-spoiler" visible="false">
+            <!-- Wing Blade -->
+            <a-box id="spoiler-blade" class="clickable car-part" position="0 0.85 -1.75" rotation="-4 0 0" width="1.8" height="0.03" depth="0.32" color="#0f172a" material="roughness: 0.3; metalness: 0.8"></a-box>
+            <!-- Endplates -->
+            <a-box position="-0.9 0.85 -1.75" width="0.02" height="0.18" depth="0.36" color="#00f0ff" material="roughness: 0.3; metalness: 0.8"></a-box>
+            <a-box position="0.9 0.85 -1.75" width="0.02" height="0.18" depth="0.36" color="#00f0ff" material="roughness: 0.3; metalness: 0.8"></a-box>
+            <!-- Upright Mounts -->
+            <a-box position="-0.45 0.55 -1.75" rotation="10 0 0" width="0.025" height="0.5" depth="0.12" color="#334155" material="roughness: 0.2; metalness: 0.9"></a-box>
+            <a-box position="0.45 0.55 -1.75" rotation="10 0 0" width="0.025" height="0.5" depth="0.12" color="#334155" material="roughness: 0.2; metalness: 0.9"></a-box>
+          </a-entity>
+
+        </a-entity> <!-- /car-chassis -->
+
+        <!-- ==================================================================
+             RUNNING GEAR & WHEEL ASSEMBLIES (Stay grounded while chassis adjusts)
+             ================================================================== -->
+        
+        <!-- FRONT LEFT WHEEL HUB -->
+        <a-entity id="wheel-assembly-fl" position="-0.88 0.32 1.22">
+          <!-- Suspension Coilover Strut -->
+          <a-cylinder id="coilover-fl" position="0.08 0.22 0" radius="0.035" height="0.35" color="#ff2a5f"></a-cylinder>
+          <!-- Brake Disc Rotor -->
+          <a-cylinder id="brake-rotor-fl" position="0.02 0 0" rotation="0 0 90" radius="0.17" height="0.015" color="#cbd5e1" material="roughness: 0.3; metalness: 0.95"></a-cylinder>
+          <!-- Brake Caliper -->
+          <a-box id="brake-caliper-fl" class="clickable car-part" position="0.02 0.1 0.08" width="0.05" height="0.08" depth="0.14" color="#dc2626"></a-box>
+          <!-- Rim / Wheel Entity (Rotates with driving simulation) -->
+          <a-entity id="wheel-rim-fl" class="clickable car-part">
+            <!-- Tire Rubber -->
+            <a-cylinder id="tire-fl" rotation="0 0 90" radius="0.32" height="0.22" color="#13171f" material="roughness: 0.85"></a-cylinder>
+            <!-- Rim Center Mesh -->
+            <a-cylinder id="rim-fl" rotation="0 0 90" radius="0.22" height="0.23" color="#00f0ff" material="roughness: 0.2; metalness: 0.9"></a-cylinder>
+            <a-torus rotation="0 90 0" radius="0.16" radius-tubular="0.02" color="#fff" material="roughness: 0.2; metalness: 0.9"></a-torus>
+          </a-entity>
+        </a-entity>
+
+        <!-- FRONT RIGHT WHEEL HUB -->
+        <a-entity id="wheel-assembly-fr" position="0.88 0.32 1.22">
+          <a-cylinder id="coilover-fr" position="-0.08 0.22 0" radius="0.035" height="0.35" color="#ff2a5f"></a-cylinder>
+          <a-cylinder id="brake-rotor-fr" position="-0.02 0 0" rotation="0 0 90" radius="0.17" height="0.015" color="#cbd5e1" material="roughness: 0.3; metalness: 0.95"></a-cylinder>
+          <a-box id="brake-caliper-fr" class="clickable car-part" position="-0.02 0.1 0.08" width="0.05" height="0.08" depth="0.14" color="#dc2626"></a-box>
+          <a-entity id="wheel-rim-fr" class="clickable car-part">
+            <a-cylinder id="tire-fr" rotation="0 0 90" radius="0.32" height="0.22" color="#13171f" material="roughness: 0.85"></a-cylinder>
+            <a-cylinder id="rim-fr" rotation="0 0 90" radius="0.22" height="0.23" color="#00f0ff" material="roughness: 0.2; metalness: 0.9"></a-cylinder>
+            <a-torus rotation="0 90 0" radius="0.16" radius-tubular="0.02" color="#fff" material="roughness: 0.2; metalness: 0.9"></a-torus>
+          </a-entity>
+        </a-entity>
+
+        <!-- REAR LEFT WHEEL HUB -->
+        <a-entity id="wheel-assembly-rl" position="-0.88 0.32 -1.22">
+          <a-cylinder id="coilover-rl" position="0.08 0.22 0" radius="0.035" height="0.35" color="#ff2a5f"></a-cylinder>
+          <a-cylinder id="brake-rotor-rl" position="0.02 0 0" rotation="0 0 90" radius="0.17" height="0.015" color="#cbd5e1" material="roughness: 0.3; metalness: 0.95"></a-cylinder>
+          <a-box id="brake-caliper-rl" class="clickable car-part" position="0.02 0.1 0.08" width="0.05" height="0.08" depth="0.14" color="#dc2626"></a-box>
+          <a-entity id="wheel-rim-rl" class="clickable car-part">
+            <a-cylinder id="tire-rl" rotation="0 0 90" radius="0.32" height="0.24" color="#13171f" material="roughness: 0.85"></a-cylinder>
+            <a-cylinder id="rim-rl" rotation="0 0 90" radius="0.22" height="0.25" color="#00f0ff" material="roughness: 0.2; metalness: 0.9"></a-cylinder>
+            <a-torus rotation="0 90 0" radius="0.16" radius-tubular="0.02" color="#fff" material="roughness: 0.2; metalness: 0.9"></a-torus>
+          </a-entity>
+        </a-entity>
+
+        <!-- REAR RIGHT WHEEL HUB -->
+        <a-entity id="wheel-assembly-rr" position="0.88 0.32 -1.22">
+          <a-cylinder id="coilover-rr" position="-0.08 0.22 0" radius="0.035" height="0.35" color="#ff2a5f"></a-cylinder>
+          <a-cylinder id="brake-rotor-rr" position="-0.02 0 0" rotation="0 0 90" radius="0.17" height="0.015" color="#cbd5e1" material="roughness: 0.3; metalness: 0.95"></a-cylinder>
+          <a-box id="brake-caliper-rr" class="clickable car-part" position="-0.02 0.1 0.08" width="0.05" height="0.08" depth="0.14" color="#dc2626"></a-box>
+          <a-entity id="wheel-rim-rr" class="clickable car-part">
+            <a-cylinder id="tire-rr" rotation="0 0 90" radius="0.32" height="0.24" color="#13171f" material="roughness: 0.85"></a-cylinder>
+            <a-cylinder id="rim-rr" rotation="0 0 90" radius="0.22" height="0.25" color="#00f0ff" material="roughness: 0.2; metalness: 0.9"></a-cylinder>
+            <a-torus rotation="0 90 0" radius="0.16" radius-tubular="0.02" color="#fff" material="roughness: 0.2; metalness: 0.9"></a-torus>
+          </a-entity>
+        </a-entity>
+
+        <!-- ==================================================================
+             INTERACTIVE 3D HOLOGRAPHIC HOTSPOTS (Clickable with VR & Mouse)
+             ================================================================== -->
+        <a-entity id="hotspots-group">
+          <!-- Engine Hotspot -->
+          <a-entity class="clickable" id="hotspot-engine" position="0 0.9 1.1" onclick="selectCategory('engine')">
+            <a-sphere radius="0.07" color="#00f0ff" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-ring rotation="-90 0 0" radius-inner="0.09" radius-outer="0.12" color="#00f0ff" material="shader: flat; opacity: 0.6"></a-ring>
+            <a-text value="ENGINE" align="center" position="0 0.18 0" scale="0.45 0.45 0.45" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+
+          <!-- Turbo Hotspot -->
+          <a-entity class="clickable" id="hotspot-turbo" position="0 0.45 2.1" onclick="selectCategory('turbo')">
+            <a-sphere radius="0.07" color="#ffb400" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-text value="TURBO" align="center" position="0 0.16 0" scale="0.45 0.45 0.45" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+
+          <!-- Suspension / Brakes Hotspot -->
+          <a-entity class="clickable" id="hotspot-suspension" position="-1.15 0.55 1.22" onclick="selectCategory('suspension')">
+            <a-sphere radius="0.07" color="#00ff88" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-text value="SUSPENSION" align="center" position="0 0.16 0" scale="0.4 0.4 0.4" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+
+          <!-- Wheels Hotspot -->
+          <a-entity class="clickable" id="hotspot-wheels" position="1.15 0.55 1.22" onclick="selectCategory('wheels')">
+            <a-sphere radius="0.07" color="#00f0ff" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-text value="WHEELS" align="center" position="0 0.16 0" scale="0.4 0.4 0.4" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+
+          <!-- Exhaust Hotspot -->
+          <a-entity class="clickable" id="hotspot-exhaust" position="0 0.4 -2.1" onclick="selectCategory('exhaust')">
+            <a-sphere radius="0.07" color="#ff2a5f" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-text value="EXHAUST" align="center" position="0 0.16 0" scale="0.45 0.45 0.45" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+
+          <!-- Aero Wing Hotspot -->
+          <a-entity class="clickable" id="hotspot-aero" position="0 1.25 -1.75" onclick="selectCategory('aero')">
+            <a-sphere radius="0.07" color="#00f0ff" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-text value="AERODYNAMICS" align="center" position="0 0.16 0" scale="0.4 0.4 0.4" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+
+          <!-- Weight Reduction Hotspot -->
+          <a-entity class="clickable" id="hotspot-weight" position="0 1.15 -0.2" onclick="selectCategory('weight')">
+            <a-sphere radius="0.07" color="#ffb400" material="shader: flat; opacity: 0.85"></a-sphere>
+            <a-text value="CHASSIS WEIGHT" align="center" position="0 0.16 0" scale="0.4 0.4 0.4" color="#fff" font="kelsonsans"></a-text>
+          </a-entity>
+        </a-entity>
+
+      </a-entity> <!-- /vehicle-root -->
+
+      <!-- ====================================================================
+           IN-WORLD VR 3D HOLOGRAPHIC TELEMETRY PANEL (Meta Quest 3S)
+           ==================================================================== -->
+      <a-entity id="vr-hologram-hud" position="-2.4 1.5 0.5" rotation="0 45 0">
+        <!-- Floating Glass Plane with dynamically painted Telemetry Canvas -->
+        <a-plane 
+          id="vr-hud-screen"
+          class="clickable vr-ui"
+          width="2.2" 
+          height="1.35" 
+          material="src: #vr-hud-canvas; transparent: true; opacity: 0.95; shader: flat"
+          position="0 0 0">
+        </a-plane>
+        
+        <!-- Glowing Holographic Border Frame -->
+        <a-ring position="0 0 -0.01" radius-inner="1.15" radius-outer="1.17" color="#00f0ff" material="shader: flat; opacity: 0.4"></a-ring>
+        <!-- VR Interactive Quick Switch Buttons -->
+        <a-entity position="0 -0.8 0">
+          <a-box class="clickable vr-ui" position="-0.7 0 0" width="0.4" height="0.14" depth="0.02" color="#00f0ff" onclick="applyPreset('track')">
+            <a-text value="TRACK" align="center" position="0 0 0.02" scale="0.4 0.4 0.4" color="#000"></a-text>
+          </a-box>
+          <a-box class="clickable vr-ui" position="-0.22 0 0" width="0.4" height="0.14" depth="0.02" color="#ffb400" onclick="applyPreset('drag')">
+            <a-text value="DRAG" align="center" position="0 0 0.02" scale="0.4 0.4 0.4" color="#000"></a-text>
+          </a-box>
+          <a-box class="clickable vr-ui" position="0.25 0 0" width="0.4" height="0.14" depth="0.02" color="#00ff88" onclick="applyPreset('street')">
+            <a-text value="STREET" align="center" position="0 0 0.02" scale="0.4 0.4 0.4" color="#000"></a-text>
+          </a-box>
+          <a-box class="clickable vr-ui" position="0.72 0 0" width="0.4" height="0.14" depth="0.02" color="#ff2a5f" onclick="resetToStock()">
+            <a-text value="RESET" align="center" position="0 0 0.02" scale="0.4 0.4 0.4" color="#fff"></a-text>
+          </a-box>
+        </a-entity>
+      </a-entity>
+
+      <!-- ====================================================================
+           CAMERA RIG WITH META QUEST 3S VR CONTROLLERS & DESKTOP CONTROLS
+           ==================================================================== -->
+      <a-entity id="camera-rig" position="0 1.2 3.5">
+        <!-- Main Headset / Desktop View Camera -->
+        <a-camera id="main-camera" look-controls="pointerLockEnabled: false" wasd-controls="acceleration: 15">
+          <!-- Desktop Center Reticle Cursor -->
+          <a-entity 
+            cursor="fuse: false; rayOrigin: mouse"
+            raycaster="objects: .clickable, .car-part, .vr-ui">
+          </a-entity>
+        </a-camera>
+
+        <!-- Meta Quest 3S Right Controller (Laser Pointer & Trigger) -->
+        <a-entity 
+          id="right-controller" 
+          laser-controls="hand: right" 
+          raycaster="objects: .clickable, .car-part, .vr-ui; far: 20; lineColor: #00f0ff; lineOpacity: 0.7">
+        </a-entity>
+
+        <!-- Meta Quest 3S Left Controller (Laser Pointer & Teleport/Locomotion) -->
+        <a-entity 
+          id="left-controller" 
+          laser-controls="hand: left" 
+          raycaster="objects: .clickable, .car-part, .vr-ui; far: 20; lineColor: #ff2a5f; lineOpacity: 0.7">
+        </a-entity>
+      </a-entity>
+
+    </a-scene>
+  </div>
+
+  <!-- ========================================================================
+       2D APPLICATION UI LAYER (Glassmorphic Automotive Cockpit)
+       ======================================================================== -->
+  <div id="ui-layer">
+    
+    <!-- Top Navigation Header -->
+    <header class="header-bar interactive">
+      <div class="logo-container">
+        <div class="logo-badge">APEX</div>
+        <div class="logo-title">ApexSim 3D Engineering</div>
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="header-modes">
+        <button class="mode-btn active" onclick="switchSimMode('garage')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+          Garage Studio
+        </button>
+        <button class="mode-btn" onclick="switchSimMode('drag')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          0-100 & 1/4 Mile Drag
+        </button>
+        <button class="mode-btn" onclick="switchSimMode('brake')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"></line></svg>
+          100-0 Braking Test
+        </button>
+        <button class="mode-btn" onclick="switchSimMode('slalom')">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path></svg>
+          Dynamic Slalom
+        </button>
+      </div>
+
+      <!-- Header Tools & Audio -->
+      <div class="header-actions">
+        <button class="icon-btn" id="audio-toggle-btn" onclick="toggleAudioEngine()">
+          <span id="audio-icon">🔊</span> Audio: ON
+        </button>
+        <button class="icon-btn" onclick="toggleExplodedView()">
+          <span>🔍</span> <span id="explode-text">Exploded View</span>
+        </button>
+        <button class="icon-btn" onclick="openCompareModal()">
+          <span>📊</span> Compare Stock
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Center Workspace: Left Customizer + Right Telemetry -->
+    <div class="workspace-container">
+      
+      <!-- LEFT PANEL: Modification Categories & Upgrades -->
+      <aside class="left-panel interactive">
+        <div class="panel-header">
+          <div class="panel-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            Component Engineering
+          </div>
+        </div>
+
+        <!-- Category Tabs -->
+        <div class="category-tabs">
+          <button class="category-tab active" onclick="selectCategory('engine')">Engine</button>
+          <button class="category-tab" onclick="selectCategory('turbo')">Turbo</button>
+          <button class="category-tab" onclick="selectCategory('exhaust')">Exhaust</button>
+          <button class="category-tab" onclick="selectCategory('wheels')">Wheels</button>
+          <button class="category-tab" onclick="selectCategory('suspension')">Suspension</button>
+          <button class="category-tab" onclick="selectCategory('brakes')">Brakes</button>
+          <button class="category-tab" onclick="selectCategory('aero')">Aero</button>
+          <button class="category-tab" onclick="selectCategory('weight')">Weight</button>
+        </div>
+
+        <!-- Dynamic Part Options List -->
+        <div class="panel-scroll-content" id="parts-container">
+          <!-- Populated dynamically by JavaScript -->
+        </div>
+
+        <!-- Custom Paint Shop Swatches -->
+        <div style="padding: 10px 14px; border-top: 1px solid rgba(255,255,255,0.08);">
+          <div style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 6px;">Finish & Livery</div>
+          <div class="paint-selector">
+            <div class="paint-swatch active" style="background: #00f0ff;" onclick="setCarColor('#00f0ff', this)"></div>
+            <div class="paint-swatch" style="background: #ff2a5f;" onclick="setCarColor('#ff2a5f', this)"></div>
+            <div class="paint-swatch" style="background: #ffb400;" onclick="setCarColor('#ffb400', this)"></div>
+            <div class="paint-swatch" style="background: #00ff88;" onclick="setCarColor('#00ff88', this)"></div>
+            <div class="paint-swatch" style="background: #ffffff;" onclick="setCarColor('#ffffff', this)"></div>
+            <div class="paint-swatch" style="background: #1e293b;" onclick="setCarColor('#1e293b', this)"></div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- RIGHT PANEL: Live Engineering Telemetry Dashboard & Dyno -->
+      <aside class="right-panel interactive">
+        <div class="dashboard-header">
+          <div class="panel-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+            Live Vehicle Dynamics
+          </div>
+          <div class="score-badge">
+            <span style="font-size: 10px; color: var(--text-muted); font-weight: 700;">PERF INDEX</span>
+            <span class="score-val" id="perf-score">620</span>
+          </div>
+        </div>
+
+        <!-- Telemetry Metrics Grid -->
+        <div class="metrics-grid">
+          <!-- Power -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Horsepower</span>
+              <span class="metric-delta" id="delta-hp">+0 HP</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-hp">200</span>
+              <span class="metric-unit">HP</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-hp" style="width: 25%;"></div></div>
+          </div>
+
+          <!-- Torque -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Peak Torque</span>
+              <span class="metric-delta" id="delta-torque">+0 Nm</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-torque">280</span>
+              <span class="metric-unit">Nm</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-torque" style="width: 32%;"></div></div>
+          </div>
+
+          <!-- Curb Weight -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Curb Weight</span>
+              <span class="metric-delta" id="delta-weight">0 kg</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-weight">1480</span>
+              <span class="metric-unit">kg</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-weight" style="width: 70%;"></div></div>
+          </div>
+
+          <!-- 0-100 Acceleration -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">0–100 km/h</span>
+              <span class="metric-delta" id="delta-accel">0.0s</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-accel">7.2</span>
+              <span class="metric-unit">sec</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-accel" style="width: 40%;"></div></div>
+          </div>
+
+          <!-- Lateral Grip -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Lateral Grip</span>
+              <span class="metric-delta" id="delta-grip">+0.00g</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-grip">0.92</span>
+              <span class="metric-unit">G</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-grip" style="width: 48%;"></div></div>
+          </div>
+
+          <!-- 100-0 Braking -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">100–0 Braking</span>
+              <span class="metric-delta" id="delta-brake">0.0m</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-brake">38.5</span>
+              <span class="metric-unit">m</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-brake" style="width: 55%;"></div></div>
+          </div>
+
+          <!-- Top Speed -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Est. Top Speed</span>
+              <span class="metric-delta" id="delta-top-speed">+0 km/h</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-top-speed">235</span>
+              <span class="metric-unit">km/h</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-top-speed" style="width: 52%;"></div></div>
+          </div>
+
+          <!-- Downforce vs Drag -->
+          <div class="metric-card">
+            <div class="metric-top">
+              <span class="metric-label">Aero (DF / Cd)</span>
+              <span class="metric-delta" id="delta-aero">+0 kg</span>
+            </div>
+            <div class="metric-value-row">
+              <span class="metric-val" id="val-aero">15kg</span>
+              <span class="metric-unit">Cd 0.30</span>
+            </div>
+            <div class="metric-bar-bg"><div class="metric-bar-fill" id="bar-aero" style="width: 20%;"></div></div>
+          </div>
+        </div>
+
+        <!-- Real-Time Dyno Curve Graph -->
+        <div class="chart-container">
+          <div class="chart-header">
+            <span>DYNO POWER & TORQUE CURVES</span>
+            <span style="font-family: var(--font-mono); font-size: 10px; color: var(--accent-cyan);">● HP &nbsp; <span style="color: var(--accent-amber);">● Nm</span></span>
+          </div>
+          <canvas id="dyno-canvas"></canvas>
+        </div>
+
+        <!-- Educational Engineering Insights Box -->
+        <div class="edu-card">
+          <div class="edu-header">
+            <span>💡</span> <span id="edu-title">ENGINEERING PRINCIPLE</span>
+          </div>
+          <div class="edu-text" id="edu-description">
+            Modifying vehicle components shifts the compromise between straight-line acceleration, cornering agility, aerodynamic drag, and braking thermal capacity.
+          </div>
+        </div>
+      </aside>
+
+    </div>
+
+    <!-- Bottom Bar: Presets & Reset -->
+    <footer class="bottom-bar interactive">
+      <div class="presets-group">
+        <span style="font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">Engineering Presets:</span>
+        <button class="preset-chip active" onclick="applyPreset('stock')">OEM Factory Stock</button>
+        <button class="preset-chip" onclick="applyPreset('street')">Street Performance</button>
+        <button class="preset-chip" onclick="applyPreset('track')">Track Day Specialist</button>
+        <button class="preset-chip" onclick="applyPreset('drag')">1/4-Mile Drag Beast</button>
+        <button class="preset-chip" onclick="applyPreset('grip')">Autocross Grip Master</button>
+        <button class="preset-chip" onclick="applyPreset('eco')">Low-Drag Eco Sport</button>
+      </div>
+
+      <div class="action-controls">
+        <button class="btn-danger" onclick="resetToStock()">
+          ↺ Reset All
+        </button>
+        <button class="btn-primary" onclick="launchTestRun()">
+          ⚡ Run Simulation
+        </button>
+      </div>
+    </footer>
+
+    <!-- Meta Quest 3S VR Hint / Tooltip -->
+    <div class="vr-instruction-pill">
+      <span>🥽 Meta Quest 3S: Point laser & pull Trigger to inspect parts / interact with floating 3D HUD</span>
+    </div>
+
+    <!-- SIMULATION RUNNER OVERLAY MODAL (Drag & Braking Test Live View) -->
+    <div class="sim-overlay interactive" id="sim-test-overlay">
+      <div style="font-size: 16px; font-weight: 800; text-transform: uppercase; color: var(--accent-cyan); letter-spacing: 1px;" id="test-modal-title">
+        0-100 km/h & 1/4-Mile Acceleration Test
+      </div>
+
+      <!-- Starting Tree Countdown Lights -->
+      <div class="drag-lights">
+        <div class="tree-light yellow" id="light-y1"></div>
+        <div class="tree-light yellow" id="light-y2"></div>
+        <div class="tree-light yellow" id="light-y3"></div>
+        <div class="tree-light green" id="light-green"></div>
+      </div>
+
+      <!-- Live Speedometer -->
+      <div style="text-align: center;">
+        <div class="test-speedo"><span id="live-speed-val">0</span> <span style="font-size: 20px; color: var(--text-muted);">KM/H</span></div>
+        <div style="font-family: var(--font-mono); font-size: 13px; color: var(--accent-amber); margin-top: 4px;">
+          RPM: <span id="live-rpm-val">1000</span> | GEAR: <span id="live-gear-val">1</span> | G-FORCE: <span id="live-g-val">0.00</span>G
+        </div>
+      </div>
+
+      <!-- Real-time Live Telemetry Log -->
+      <div class="test-telemetry-grid">
+        <div class="test-telemetry-item">
+          <div style="font-size: 10px; color: var(--text-muted);">0-100 KM/H</div>
+          <div style="font-size: 16px; font-family: var(--font-mono); font-weight: 800; color: #fff;" id="run-time-100">--.- s</div>
+        </div>
+        <div class="test-telemetry-item">
+          <div style="font-size: 10px; color: var(--text-muted);">0-200 KM/H</div>
+          <div style="font-size: 16px; font-family: var(--font-mono); font-weight: 800; color: #fff;" id="run-time-200">--.- s</div>
+        </div>
+        <div class="test-telemetry-item">
+          <div style="font-size: 10px; color: var(--text-muted);">1/4 MILE TRAP</div>
+          <div style="font-size: 16px; font-family: var(--font-mono); font-weight: 800; color: #fff;" id="run-time-quarter">--.- s</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div style="display: flex; gap: 12px; margin-top: 8px;">
+        <button class="btn-primary" id="sim-start-trigger-btn" onclick="executeActiveTestRun()">▶ Launch Test</button>
+        <button class="btn-danger" onclick="closeSimTestOverlay()">✕ Close Track</button>
+      </div>
+    </div>
+
+    <!-- STOCK VS MODIFIED SIDE-BY-SIDE COMPARISON MODAL -->
+    <div class="compare-modal interactive" id="compare-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center;">
+        <div style="font-size: 18px; font-weight: 800; text-transform: uppercase; color: var(--accent-cyan);">
+          📊 Stock vs Current Modified Build
+        </div>
+        <button class="icon-btn" onclick="closeCompareModal()">✕</button>
+      </div>
+
+      <table class="compare-table">
+        <thead>
+          <tr>
+            <th>Specification</th>
+            <th>OEM Stock</th>
+            <th>Current Build</th>
+            <th>Net Delta</th>
+          </tr>
+        </thead>
+        <tbody id="compare-table-body">
+          <!-- Populated by JavaScript -->
+        </tbody>
+      </table>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button class="icon-btn" onclick="closeCompareModal()">Close Comparison</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ========================================================================
+       APEXSIM VEHICLE SIMULATION ENGINE & CONTROLLER SCRIPT
+       ======================================================================== -->
+  <script>
+    /* ==========================================================================
+       1. DATABASE: VEHICLE MODIFICATIONS CATALOG
+       ========================================================================== */
+    const MODIFICATION_CATALOG = {
+      engine: {
+        title: "Powertrain / Engine Block",
+        parts: [
+          {
+            id: "engine_stock",
+            name: "2.0L Turbo Inline-4 (OEM)",
+            desc: "Balanced factory four-cylinder with twin-scroll turbocharger. Good fuel economy and reliable thermal envelope.",
+            hp: 200,
+            torque: 280,
+            weight: 0,
+            color: "#334155",
+            intakeScale: 1.0,
+            edu: "A smaller displacement engine keeps front axle weight low, improving front-rear weight distribution and turn-in sharpness."
+          },
+          {
+            id: "engine_sport",
+            name: "3.0L Twin-Turbo V6 (Sport)",
+            desc: "Aluminum block 60-degree V6 with dual overhead cams and forged connecting rods. Greatly expands mid-range torque.",
+            hp: 380,
+            torque: 500,
+            weight: 45,
+            color: "#dc2626",
+            intakeScale: 1.3,
+            edu: "Increasing engine cylinders and displacement produces substantial torque across the RPM band, but adds 45kg over the front axle."
+          },
+          {
+            id: "engine_race",
+            name: "4.0L High-Revving Biturbo V8",
+            desc: "Flat-plane crankshaft competition V8 with dry-sump lubrication. Massive 620+ horsepower with instant throttle response.",
+            hp: 620,
+            torque: 750,
+            weight: 85,
+            color: "#0284c7",
+            intakeScale: 1.6,
+            edu: "Maximum power output creates severe thermal and tractive demands. Requires aerodynamic downforce and wider tires to harness."
+          }
+        ]
+      },
+
+      turbo: {
+        title: "Forced Induction / Turbocharger",
+        parts: [
+          {
+            id: "turbo_stock",
+            name: "OEM Factory Turbo (0.5 bar)",
+            desc: "Quick spooling small diameter compressor with minimal lag and factory air-to-air intercooler.",
+            hp: 0,
+            torque: 0,
+            weight: 0,
+            intercoolerColor: "#64748b",
+            edu: "Lower boost pressure produces linear throttle control and preserves long-term engine component reliability."
+          },
+          {
+            id: "turbo_stage2",
+            name: "Stage 2 Ball-Bearing Turbo (1.3 bar)",
+            desc: "Ceramic ball-bearing turbo with front-mount bar-and-plate intercooler. Delivers strong top-end boost.",
+            hp: 75,
+            torque: 95,
+            weight: 8,
+            intercoolerColor: "#0284c7",
+            edu: "Larger compressors force denser air into cylinders, raising volumetric efficiency but introducing slight spool latency below 2500 RPM."
+          },
+          {
+            id: "turbo_race",
+            name: "Twin High-Boost Race Turbos (2.2 bar)",
+            desc: "Twin billet compressor wheels with titanium charge pipes and oversized front-mount competition intercooler.",
+            hp: 155,
+            torque: 180,
+            weight: 16,
+            intercoolerColor: "#00f0ff",
+            edu: "High boost pressures dramatically multiply horsepower at high RPM, demanding upgraded intercooling to avoid detonation."
+          }
+        ]
+      },
+
+      exhaust: {
+        title: "Exhaust System & Catalysts",
+        parts: [
+          {
+            id: "exhaust_stock",
+            name: "OEM Dual Stainless Exhaust",
+            desc: "Full catalytic converters and sound resonators. Quiet cabin noise and standard exhaust backpressure.",
+            hp: 0,
+            torque: 0,
+            weight: 0,
+            tips: "stock",
+            edu: "OEM exhausts prioritize emissions compliance and low cabin drone at the expense of higher exhaust gas backpressure."
+          },
+          {
+            id: "exhaust_sport",
+            name: "Sport Cat-Back Stainless System",
+            desc: "Free-flowing mandrel-bent piping with high-flow sport resonators and polished 3.5-inch dual tips.",
+            hp: 18,
+            torque: 22,
+            weight: -10,
+            tips: "sport",
+            edu: "Reducing exhaust backpressure allows the engine to scavenge combustion chambers faster, yielding free horsepower."
+          },
+          {
+            id: "exhaust_titanium",
+            name: "Titanium Race Straight-Pipe",
+            desc: "Ultralight titanium system with decat pipe, heat-blued quad tips, aggressive overrun crackles and flame effect.",
+            hp: 35,
+            torque: 40,
+            weight: -24,
+            tips: "titanium",
+            edu: "Titanium saves over 24kg of mass while maximizing exhaust gas velocity for high-rev horsepower gains."
+          }
+        ]
+      },
+
+      wheels: {
+        title: "Wheels & Tire Compounds",
+        parts: [
+          {
+            id: "wheels_stock",
+            name: "17\" Cast Alloys + All-Season Tires",
+            desc: "Standard 225/45R17 wheels with durable all-weather rubber compound (0.88g lateral grip).",
+            weight: 0,
+            gripBonus: 0,
+            rollingDrag: 0,
+            rimColor: "#94a3b8",
+            tireWidth: 0.22,
+            edu: "All-season compounds offer high tread life and wet traction, but flex excessively under heavy cornering loads."
+          },
+          {
+            id: "wheels_forged",
+            name: "18\" Forged Multi-Spoke + Sport Tires",
+            desc: "Lightweight forged wheels with sticky 245/40R18 sport compound tires (1.08g lateral grip).",
+            weight: -16,
+            gripBonus: 0.16,
+            rollingDrag: 0.005,
+            rimColor: "#ffb400",
+            tireWidth: 0.24,
+            edu: "Reducing unsprung rotational inertia (I = m*r^2) allows suspension to react faster to bumps and accelerates quicker."
+          },
+          {
+            id: "wheels_carbon",
+            name: "19\" Carbon-Aero + Semi-Slick R-Compound",
+            desc: "Carbon fiber barrel wheels with wide 275/35R19 track semi-slicks (1.32g lateral grip).",
+            weight: -28,
+            gripBonus: 0.38,
+            rollingDrag: 0.015,
+            rimColor: "#00f0ff",
+            tireWidth: 0.27,
+            edu: "R-Compound semi-slicks generate massive lateral adhesion and shorter braking distances, with a minor rolling resistance penalty."
+          }
+        ]
+      },
+
+      suspension: {
+        title: "Suspension & Chassis Geometry",
+        parts: [
+          {
+            id: "susp_stock",
+            name: "OEM Independent Suspension (145mm)",
+            desc: "Factory progressive springs and hydraulic dampers. Comfortable compliant ride with moderate body roll in corners.",
+            rideHeight: 0.35,
+            gripBonus: 0,
+            weight: 0,
+            color: "#64748b",
+            edu: "Higher ride height provides suspension travel over bumps, but raises the Center of Gravity, inducing body roll."
+          },
+          {
+            id: "susp_sport",
+            name: "Sport Lowering Springs (-30mm / 115mm)",
+            desc: "Stiffer linear rate springs and upgraded gas-charged dampers. Reduces pitch during braking and cornering.",
+            rideHeight: 0.28,
+            gripBonus: 0.10,
+            weight: -4,
+            color: "#00f0ff",
+            edu: "Lowering the center of gravity (h_cg) reduces dynamic lateral weight transfer, keeping all 4 tire contact patches flatter."
+          },
+          {
+            id: "susp_track",
+            name: "Track Inverted Coilovers (-55mm / 90mm)",
+            desc: "3-way adjustable inverted coilovers with pillow-ball top mounts and -2.5° aggressive negative camber stance.",
+            rideHeight: 0.20,
+            gripBonus: 0.24,
+            weight: -10,
+            color: "#ff2a5f",
+            edu: "Aggressive negative camber pre-aligns the outside tires under hard cornering for maximum peak tire contact patch."
+          }
+        ]
+      },
+
+      brakes: {
+        title: "Brake Discs & Calipers",
+        parts: [
+          {
+            id: "brakes_stock",
+            name: "Single-Piston OEM Steel Discs (300mm)",
+            desc: "Standard cast-iron vented discs and single-piston floating calipers. 100–0 km/h in 38.5m.",
+            brakeEff: 1.0,
+            weight: 0,
+            caliperColor: "#475569",
+            rotorMat: "smooth",
+            edu: "Standard steel brakes provide good initial bite when cold, but suffer from thermal fade under sustained track use."
+          },
+          {
+            id: "brakes_sport",
+            name: "4-Piston Slotted Sport Brakes (355mm)",
+            desc: "Curved-vane slotted rotors with 4-piston aluminum calipers. Better heat dissipation; 100–0 in 33.2m.",
+            brakeEff: 1.25,
+            weight: -6,
+            caliperColor: "#dc2626",
+            rotorMat: "slotted",
+            edu: "Slotted rotors constantly wipe pad glaze and allow vaporized brake gas to escape, maintaining high friction coefficient."
+          },
+          {
+            id: "brakes_carbon",
+            name: "6-Piston Carbon-Ceramic Matrix (390mm)",
+            desc: "Oversized carbon-silicon carbide discs with monoblock 6-piston calipers. Zero brake fade; 100–0 in 28.6m.",
+            brakeEff: 1.55,
+            weight: -16,
+            caliperColor: "#ffb400",
+            rotorMat: "ceramic",
+            edu: "Carbon-ceramic rotors tolerate over 1000°C without fading while shedding 16kg of rotating unsprung mass."
+          }
+        ]
+      },
+
+      aero: {
+        title: "Aerodynamics & Body Kits",
+        parts: [
+          {
+            id: "aero_stock",
+            name: "Stock Clean Body Profile",
+            desc: "Factory low-drag aerodynamic profile. Drag coefficient Cd 0.30, 15kg downforce at 150 km/h.",
+            downforce: 15,
+            cdDelta: 0.0,
+            weight: 0,
+            hasSplitter: false,
+            hasSpoiler: false,
+            hasDiffuser: false,
+            hasSkirts: false,
+            edu: "Sleek low-drag bodywork maximizes top speed and fuel economy, but generates minimal aerodynamic high-speed stability."
+          },
+          {
+            id: "aero_club",
+            name: "ClubSport Aero Kit (Front Lip + Ducktail)",
+            desc: "Front carbon splitter and rear ducktail spoiler. +45kg downforce with minimal drag increase (+0.015 Cd).",
+            downforce: 60,
+            cdDelta: 0.015,
+            weight: 8,
+            hasSplitter: true,
+            hasSpoiler: false,
+            hasDiffuser: true,
+            hasSkirts: true,
+            edu: "Underbody diffusers generate downforce through the Bernoulli effect (ground effect) with virtually no drag penalty."
+          },
+          {
+            id: "aero_race",
+            name: "Time-Attack GT Wing & Full Aero",
+            desc: "Full race package: High-mount 3D carbon GT wing, large front splitter with tie-rods, side skirts, and venturi diffuser (+160kg downforce).",
+            downforce: 160,
+            cdDelta: 0.045,
+            weight: 18,
+            hasSplitter: true,
+            hasSpoiler: true,
+            hasDiffuser: true,
+            hasSkirts: true,
+            edu: "High downforce pushes tires into the asphalt with hundreds of kilograms of normal force at speed, hugely boosting cornering grip at high speeds."
+          }
+        ]
+      },
+
+      weight: {
+        title: "Chassis & Interior Weight Reduction",
+        parts: [
+          {
+            id: "weight_stock",
+            name: "Full OEM Luxury Interior (1480 kg)",
+            desc: "Sound deadening, full leather seats, infotainment, dual-zone climate control, and luxury insulation.",
+            weightDelta: 0,
+            hasRollCage: false,
+            edu: "Factory interiors provide comfort and sound isolation, but excess mass penalizes acceleration, braking, and tire wear."
+          },
+          {
+            id: "weight_club",
+            name: "ClubSport Lightweight (-90 kg / 1390 kg)",
+            desc: "Carbon-fiber bucket seats, rear seat delete, lightweight battery, and sound insulation removal.",
+            weightDelta: -90,
+            hasRollCage: false,
+            edu: "Shedding 90kg improves the power-to-weight ratio equivalently to adding ~25 horsepower, while also aiding braking and agility."
+          },
+          {
+            id: "weight_race",
+            name: "Full Competition Spec (-210 kg / 1270 kg)",
+            desc: "Stripped interior, lightweight polycarbonate windows, carbon doors, racing wheel, and welded FIA safety roll cage.",
+            weightDelta: -210,
+            hasRollCage: true,
+            edu: "A stripped race chassis with roll cage stiffens torsional rigidity by 40%, allowing the suspension geometry to work with laser precision."
+          }
+        ]
+      }
+    };
+
+    /* Baseline Stock Specs */
+    const BASE_STOCK_SPECS = {
+      engine: "engine_stock",
+      turbo: "turbo_stock",
+      exhaust: "exhaust_stock",
+      wheels: "wheels_stock",
+      suspension: "susp_stock",
+      brakes: "brakes_stock",
+      aero: "aero_stock",
+      weight: "weight_stock",
+      baseHp: 200,
+      baseTorque: 280,
+      baseWeight: 1480,
+      baseCd: 0.30
+    };
+
+    /* Current Vehicle Active Configuration */
+    let currentConfig = { ...BASE_STOCK_SPECS };
+    let currentCategory = "engine";
+    let isExploded = false;
+    let audioEnabled = true;
+    let activeSimMode = "garage";
+
+    /* ==========================================================================
+       2. PHYSICS & ENGINEERING SIMULATION CALCULATOR
+       ========================================================================== */
+    function calculatePhysics(config) {
+      const eng = MODIFICATION_CATALOG.engine.parts.find(p => p.id === config.engine);
+      const trb = MODIFICATION_CATALOG.turbo.parts.find(p => p.id === config.turbo);
+      const exh = MODIFICATION_CATALOG.exhaust.parts.find(p => p.id === config.exhaust);
+      const whl = MODIFICATION_CATALOG.wheels.parts.find(p => p.id === config.wheels);
+      const sus = MODIFICATION_CATALOG.suspension.parts.find(p => p.id === config.suspension);
+      const brk = MODIFICATION_CATALOG.brakes.parts.find(p => p.id === config.brakes);
+      const aer = MODIFICATION_CATALOG.aero.parts.find(p => p.id === config.aero);
+      const wgt = MODIFICATION_CATALOG.weight.parts.find(p => p.id === config.weight);
+
+      // Total Output
+      const totalHp = eng.hp + trb.hp + exh.hp;
+      const totalTorque = eng.torque + trb.torque + exh.torque;
+
+      // Total Curb Weight
+      const totalWeight = BASE_STOCK_SPECS.baseWeight + eng.weight + trb.weight + exh.weight + whl.weight + sus.weight + brk.weight + aer.weight + wgt.weightDelta;
+
+      // Power-to-weight Ratio (HP / Tonne)
+      const pwr = totalHp / (totalWeight / 1000);
+
+      // Aerodynamics
+      const cd = BASE_STOCK_SPECS.baseCd + aer.cdDelta + whl.rollingDrag;
+      const downforceKg = aer.downforce;
+
+      // Grip (Lateral G)
+      const baseLateralG = 0.92;
+      const totalLateralG = Number((baseLateralG + whl.gripBonus + sus.gripBonus + (downforceKg / 1000) * 0.45).toFixed(2));
+
+      // 100-0 Braking Distance (meters)
+      const baseBrakeDist = 38.5;
+      const brakeDist = Number((baseBrakeDist / (brk.brakeEff * (1 + whl.gripBonus * 0.5) * (1 + (1480 - totalWeight) / 3000))).toFixed(1));
+
+      // Numerical Simulation for 0-100 km/h & Top Speed
+      const tractionCoeff = 0.9 + whl.gripBonus * 0.8;
+      const maxTractionForce = tractionCoeff * totalWeight * 9.81 * 0.6; // 60% drive axle weight transfer
+      
+      // 0-100 km/h estimate
+      const massFactor = totalWeight / 1480;
+      const powerFactor = 200 / totalHp;
+      const raw0100 = 7.2 * Math.pow(massFactor, 0.75) * Math.pow(powerFactor, 0.72) / (1 + whl.gripBonus * 0.2);
+      const accel0100 = Number(Math.max(2.4, raw0100).toFixed(1));
+
+      // 0-200 km/h estimate
+      const raw0200 = accel0100 * 2.8 * Math.pow(cd / 0.30, 0.5);
+      const accel0200 = Number(Math.max(6.8, raw0200).toFixed(1));
+
+      // 1/4 Mile Time (seconds) and Trap Speed (km/h)
+      const quarterMileTime = Number((5.825 * Math.pow(totalWeight / totalHp, 0.333)).toFixed(2));
+      const quarterMileSpeed = Number((Math.pow(totalHp / totalWeight, 0.333) * 230).toFixed(0));
+
+      // Top Speed (km/h)
+      const topSpeed = Number((235 * Math.pow(totalHp / 200, 0.32) * Math.pow(0.30 / cd, 0.35)).toFixed(0));
+
+      // Overall Performance Index Score (0 - 1000)
+      const perfScore = Math.round((totalHp * 0.45) + (totalLateralG * 250) + (1000 / accel0100 * 1.5) + (500 / brakeDist * 10) + (topSpeed * 0.5));
+
+      return {
+        hp: totalHp,
+        torque: totalTorque,
+        weight: totalWeight,
+        pwr: Number(pwr.toFixed(1)),
+        cd: Number(cd.toFixed(3)),
+        downforce: downforceKg,
+        lateralG: totalLateralG,
+        brakeDist: brakeDist,
+        accel0100: accel0100,
+        accel0200: accel0200,
+        quarterMileTime: quarterMileTime,
+        quarterMileSpeed: quarterMileSpeed,
+        topSpeed: topSpeed,
+        perfScore: perfScore
+      };
+    }
+
+    /* ==========================================================================
+       3. AUDIO SYNTHESIZER (Procedural Web Audio Engine Sound & FX)
+       ========================================================================== */
+    let audioCtx = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) {
+          audioCtx = new AudioContext();
+        }
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playClickSound() {
+      if (!audioEnabled) return;
+      initAudioContext();
+      if (!audioCtx) return;
+      
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(440, audioCtx.currentTime + 0.05);
+      gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.05);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.06);
+    }
+
+    function playTurboBlowOffSound() {
+      if (!audioEnabled) return;
+      initAudioContext();
+      if (!audioCtx) return;
+
+      const bufferSize = audioCtx.sampleRate * 0.3;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.setValueAtTime(2400, audioCtx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(400, audioCtx.currentTime + 0.3);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start();
+    }
+
+    function playPartInstallEffect() {
+      playClickSound();
+      setTimeout(playTurboBlowOffSound, 80);
+    }
+
+    function toggleAudioEngine() {
+      audioEnabled = !audioEnabled;
+      const btn = document.getElementById("audio-toggle-btn");
+      if (audioEnabled) {
+        btn.innerHTML = `<span id="audio-icon">🔊</span> Audio: ON`;
+        playClickSound();
+      } else {
+        btn.innerHTML = `<span id="audio-icon">🔇</span> Audio: OFF`;
+      }
+    }
+
+    /* ==========================================================================
+       4. 3D VISUAL SYNCHRONIZATION & COMPONENT RENDERING
+       ========================================================================== */
+    function update3DVehicle() {
+      const stats = calculatePhysics(currentConfig);
+
+      // 1. Suspension Ride Height
+      const susPart = MODIFICATION_CATALOG.suspension.parts.find(p => p.id === currentConfig.suspension);
+      const chassisEl = document.getElementById("car-chassis");
+      if (chassisEl) {
+        chassisEl.setAttribute("position", `0 ${susPart.rideHeight} 0`);
+      }
+
+      // 2. Wheels & Tires Width / Compound / Rims
+      const whlPart = MODIFICATION_CATALOG.wheels.parts.find(p => p.id === currentConfig.wheels);
+      const rims = ["rim-fl", "rim-fr", "rim-rl", "rim-rr"];
+      const tires = ["tire-fl", "tire-fr", "tire-rl", "tire-rr"];
+      
+      rims.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("color", whlPart.rimColor);
+      });
+      tires.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("height", whlPart.tireWidth);
+      });
+
+      // 3. Brakes Caliper Color & Discs
+      const brkPart = MODIFICATION_CATALOG.brakes.parts.find(p => p.id === currentConfig.brakes);
+      const calipers = ["brake-caliper-fl", "brake-caliper-fr", "brake-caliper-rl", "brake-caliper-rr"];
+      calipers.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("color", brkPart.caliperColor);
+      });
+
+      // 4. Aerodynamics Kits (Splitter, Spoiler, Diffuser, Skirts)
+      const aeroPart = MODIFICATION_CATALOG.aero.parts.find(p => p.id === currentConfig.aero);
+      const splitterEl = document.getElementById("aero-splitter");
+      const spoilerEl = document.getElementById("aero-spoiler");
+      const diffuserEl = document.getElementById("aero-diffuser");
+      const skirtsEl = document.getElementById("aero-side-skirts");
+      
+      if (splitterEl) splitterEl.setAttribute("visible", aeroPart.hasSplitter);
+      if (spoilerEl) spoilerEl.setAttribute("visible", aeroPart.hasSpoiler);
+      if (diffuserEl) diffuserEl.setAttribute("visible", aeroPart.hasDiffuser);
+      if (skirtsEl) skirtsEl.setAttribute("visible", aeroPart.hasSkirts);
+
+      // 5. Weight Reduction / Roll Cage
+      const weightPart = MODIFICATION_CATALOG.weight.parts.find(p => p.id === currentConfig.weight);
+      const cageEl = document.getElementById("roll-cage");
+      if (cageEl) cageEl.setAttribute("visible", weightPart.hasRollCage);
+
+      // 6. Engine Bay Color & Intake
+      const engPart = MODIFICATION_CATALOG.engine.parts.find(p => p.id === currentConfig.engine);
+      const valveEl = document.getElementById("valve-cover");
+      if (valveEl) valveEl.setAttribute("color", engPart.color);
+
+      // 7. Turbo Intercooler Glow
+      const trbPart = MODIFICATION_CATALOG.turbo.parts.find(p => p.id === currentConfig.turbo);
+      const intercoolerEl = document.getElementById("intercooler-core");
+      if (intercoolerEl) intercoolerEl.setAttribute("color", trbPart.intercoolerColor);
+
+      // 8. Exhaust Tips Style & Flame Glow
+      const exhPart = MODIFICATION_CATALOG.exhaust.parts.find(p => p.id === currentConfig.exhaust);
+      const exhaustGlowL = document.getElementById("exhaust-glow-left");
+      const exhaustGlowR = document.getElementById("exhaust-glow-right");
+      if (exhPart.tips === "titanium") {
+        if (exhaustGlowL) exhaustGlowL.setAttribute("material", "opacity: 0.8");
+        if (exhaustGlowR) exhaustGlowR.setAttribute("material", "opacity: 0.8");
+      } else {
+        if (exhaustGlowL) exhaustGlowL.setAttribute("material", "opacity: 0");
+        if (exhaustGlowR) exhaustGlowR.setAttribute("material", "opacity: 0");
+      }
+
+      // Update VR 3D In-World Telemetry Canvas
+      renderVRHudCanvas(stats);
+    }
+
+    /* Paint Color Swapper */
+    function setCarColor(hex, swatchEl) {
+      playClickSound();
+      const bodyParts = ["body-main", "body-hood", "body-hood-lip", "cockpit-roof"];
+      bodyParts.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.setAttribute("color", hex);
+      });
+      document.querySelectorAll(".paint-swatch").forEach(s => s.classList.remove("active"));
+      if (swatchEl) swatchEl.classList.add("active");
+    }
+
+    /* Exploded Chassis Inspection View */
+    function toggleExplodedView() {
+      playClickSound();
+      isExploded = !isExploded;
+      const explodeBtnText = document.getElementById("explode-text");
+      const hoodEl = document.getElementById("body-hood");
+      const engineBay = document.getElementById("engine-bay");
+      const spoilerEl = document.getElementById("aero-spoiler");
+      const wheelFL = document.getElementById("wheel-assembly-fl");
+      const wheelFR = document.getElementById("wheel-assembly-fr");
+
+      if (isExploded) {
+        if (explodeBtnText) explodeBtnText.innerText = "Collapse Assembly";
+        if (hoodEl) hoodEl.setAttribute("position", "0 0.8 1.4");
+        if (engineBay) engineBay.setAttribute("position", "0 0.6 1.1");
+        if (spoilerEl) spoilerEl.setAttribute("position", "0 0.4 0");
+        if (wheelFL) wheelFL.setAttribute("position", "-1.2 0.32 1.22");
+        if (wheelFR) wheelFR.setAttribute("position", "1.2 0.32 1.22");
+      } else {
+        if (explodeBtnText) explodeBtnText.innerText = "Exploded View";
+        if (hoodEl) hoodEl.setAttribute("position", "0 0.38 1.1");
+        if (engineBay) engineBay.setAttribute("position", "0 0.28 1.1");
+        if (spoilerEl) spoilerEl.setAttribute("position", "0 0 0");
+        if (wheelFL) wheelFL.setAttribute("position", "-0.88 0.32 1.22");
+        if (wheelFR) wheelFR.setAttribute("position", "0.88 0.32 1.22");
+      }
+    }
+
+    /* ==========================================================================
+       5. 2D DASHBOARD & DYNO GRAPH RENDERING
+       ========================================================================== */
+    function updateDashboardUI() {
+      const currentStats = calculatePhysics(currentConfig);
+      const stockStats = calculatePhysics(BASE_STOCK_SPECS);
+
+      // Score
+      document.getElementById("perf-score").innerText = currentStats.perfScore;
+
+      // Helper for Delta Badges
+      function formatDelta(diff, unit = "", isLowerBetter = false) {
+        if (Math.abs(diff) < 0.01) return `<span class="metric-delta">STOCK</span>`;
+        const isPositive = diff > 0;
+        const improved = isLowerBetter ? !isPositive : isPositive;
+        const sign = isPositive ? "+" : "";
+        const cls = improved ? "improved" : "worsened";
+        return `<span class="metric-delta ${cls}">${sign}${diff}${unit}</span>`;
+      }
+
+      // HP
+      document.getElementById("val-hp").innerText = currentStats.hp;
+      document.getElementById("delta-hp").innerHTML = formatDelta(currentStats.hp - stockStats.hp, " HP");
+      document.getElementById("bar-hp").style.width = `${Math.min(100, (currentStats.hp / 800) * 100)}%`;
+
+      // Torque
+      document.getElementById("val-torque").innerText = currentStats.torque;
+      document.getElementById("delta-torque").innerHTML = formatDelta(currentStats.torque - stockStats.torque, " Nm");
+      document.getElementById("bar-torque").style.width = `${Math.min(100, (currentStats.torque / 950) * 100)}%`;
+
+      // Weight
+      document.getElementById("val-weight").innerText = currentStats.weight;
+      document.getElementById("delta-weight").innerHTML = formatDelta(currentStats.weight - stockStats.weight, " kg", true);
+      document.getElementById("bar-weight").style.width = `${Math.min(100, (currentStats.weight / 1600) * 100)}%`;
+
+      // 0-100 Accel
+      document.getElementById("val-accel").innerText = currentStats.accel0100;
+      document.getElementById("delta-accel").innerHTML = formatDelta(Number((currentStats.accel0100 - stockStats.accel0100).toFixed(1)), "s", true);
+      document.getElementById("bar-accel").style.width = `${Math.min(100, (10 - currentStats.accel0100) * 12)}%`;
+
+      // Lateral Grip
+      document.getElementById("val-grip").innerText = currentStats.lateralG;
+      document.getElementById("delta-grip").innerHTML = formatDelta(Number((currentStats.lateralG - stockStats.lateralG).toFixed(2)), "g");
+      document.getElementById("bar-grip").style.width = `${Math.min(100, ((currentStats.lateralG - 0.7) / 0.8) * 100)}%`;
+
+      // Braking
+      document.getElementById("val-brake").innerText = currentStats.brakeDist;
+      document.getElementById("delta-brake").innerHTML = formatDelta(Number((currentStats.brakeDist - stockStats.brakeDist).toFixed(1)), "m", true);
+      document.getElementById("bar-brake").style.width = `${Math.min(100, (45 - currentStats.brakeDist) * 5)}%`;
+
+      // Top Speed
+      document.getElementById("val-top-speed").innerText = currentStats.topSpeed;
+      document.getElementById("delta-top-speed").innerHTML = formatDelta(currentStats.topSpeed - stockStats.topSpeed, " km/h");
+      document.getElementById("bar-top-speed").style.width = `${Math.min(100, (currentStats.topSpeed / 380) * 100)}%`;
+
+      // Aero
+      document.getElementById("val-aero").innerText = `${currentStats.downforce}kg`;
+      document.getElementById("delta-aero").innerHTML = formatDelta(currentStats.downforce - stockStats.downforce, " kg");
+
+      // Draw Dyno Curve
+      drawDynoCurve(currentStats);
+    }
+
+    /* Draw High-Resolution Dyno RPM Canvas Graph */
+    function drawDynoCurve(stats) {
+      const canvas = document.getElementById("dyno-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      const dpr = window.devicePixelRatio || 1;
+      
+      const width = canvas.clientWidth || 360;
+      const height = canvas.clientHeight || 90;
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, width, height);
+
+      // Grid Lines
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.08)";
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= width; x += width / 5) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, height);
+        ctx.stroke();
+      }
+      for (let y = 0; y <= height; y += height / 3) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+      }
+
+      // Draw Horsepower Curve (Cyan)
+      ctx.strokeStyle = "#00f0ff";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const rpm = 1000 + (i / 100) * 7000;
+        const normRpm = rpm / 8000;
+        const hpAtRpm = stats.hp * (1.2 * normRpm - 0.25 * Math.pow(normRpm, 3));
+        const px = (i / 100) * width;
+        const py = height - (hpAtRpm / 800) * (height - 10) - 5;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Draw Torque Curve (Amber)
+      ctx.strokeStyle = "#ffb400";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 100; i++) {
+        const rpm = 1000 + (i / 100) * 7000;
+        const normRpm = rpm / 8000;
+        const torqueAtRpm = stats.torque * (1.1 * Math.sin(normRpm * Math.PI * 0.9) + 0.1);
+        const px = (i / 100) * width;
+        const py = height - (torqueAtRpm / 950) * (height - 10) - 5;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+
+    /* Draw VR 3D In-World Telemetry Canvas for Meta Quest 3S Screen */
+    function renderVRHudCanvas(stats) {
+      const canvas = document.getElementById("vr-hud-canvas");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+      
+      // Dark Glass HUD Background
+      ctx.fillStyle = "#0a0f1d";
+      ctx.fillRect(0, 0, 1024, 640);
+      
+      // Cyber Header
+      ctx.fillStyle = "#00f0ff";
+      ctx.font = "bold 34px Outfit, sans-serif";
+      ctx.fillText("APEXSIM VR TELEMETRY", 40, 60);
+
+      ctx.fillStyle = "#8e9bb4";
+      ctx.font = "20px JetBrains Mono, monospace";
+      ctx.fillText(`PERF SCORE: ${stats.perfScore} | 0-100: ${stats.accel0100}s | GRIP: ${stats.lateralG}G`, 40, 100);
+
+      // Divider
+      ctx.strokeStyle = "rgba(0, 240, 255, 0.3)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(40, 120);
+      ctx.lineTo(984, 120);
+      ctx.stroke();
+
+      // Metric Blocks
+      const metrics = [
+        { label: "POWER", val: `${stats.hp} HP`, col: "#00f0ff" },
+        { label: "TORQUE", val: `${stats.torque} Nm`, col: "#ffb400" },
+        { label: "WEIGHT", val: `${stats.weight} kg`, col: "#ffffff" },
+        { label: "0-100 KM/H", val: `${stats.accel0100} s`, col: "#00ff88" },
+        { label: "100-0 BRAKE", val: `${stats.brakeDist} m`, col: "#ff2a5f" },
+        { label: "TOP SPEED", val: `${stats.topSpeed} km/h`, col: "#00f0ff" }
+      ];
+
+      metrics.forEach((m, idx) => {
+        const col = idx % 3;
+        const row = Math.floor(idx / 3);
+        const x = 40 + col * 320;
+        const y = 160 + row * 160;
+
+        ctx.fillStyle = "rgba(255, 255, 255, 0.05)";
+        ctx.fillRect(x, y, 290, 130);
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.1)";
+        ctx.strokeRect(x, y, 290, 130);
+
+        ctx.fillStyle = "#8e9bb4";
+        ctx.font = "18px Outfit, sans-serif";
+        ctx.fillText(m.label, x + 20, y + 40);
+
+        ctx.fillStyle = m.col;
+        ctx.font = "bold 38px JetBrains Mono, monospace";
+        ctx.fillText(m.val, x + 20, y + 90);
+      });
+
+      const vrHudScreen = document.getElementById("vr-hud-screen");
+      if (vrHudScreen && vrHudScreen.components && vrHudScreen.components.material) {
+        const material = vrHudScreen.getObject3D('mesh').material;
+        if (material && material.map) {
+          material.map.needsUpdate = true;
+        }
+      }
+    }
+
+    /* ==========================================================================
+       6. UI INTERACTION: PART SELECTION & CATEGORY TABS
+       ========================================================================== */
+    function selectCategory(catKey) {
+      playClickSound();
+      currentCategory = catKey;
+
+      document.querySelectorAll(".category-tab").forEach(tab => {
+        tab.classList.toggle("active", tab.innerText.toLowerCase().includes(catKey.slice(0, 4)));
+      });
+
+      renderPartsList();
+    }
+
+    function renderPartsList() {
+      const container = document.getElementById("parts-container");
+      if (!container) return;
+
+      const catData = MODIFICATION_CATALOG[currentCategory];
+      if (!catData) return;
+
+      let html = "";
+      catData.parts.forEach(part => {
+        const isInstalled = currentConfig[currentCategory] === part.id;
+        
+        let tagsHtml = "";
+        if (part.hp > 0) tagsHtml += `<span class="stat-tag pos">+${part.hp} HP</span>`;
+        if (part.torque > 0) tagsHtml += `<span class="stat-tag pos">+${part.torque} Nm</span>`;
+        if (part.weight !== undefined && part.weight !== 0) {
+          const isWeightSaving = part.weight < 0;
+          tagsHtml += `<span class="stat-tag ${isWeightSaving ? 'pos' : 'neg'}">${part.weight > 0 ? '+' : ''}${part.weight} kg</span>`;
+        }
+        if (part.weightDelta !== undefined && part.weightDelta !== 0) {
+          tagsHtml += `<span class="stat-tag pos">${part.weightDelta} kg</span>`;
+        }
+        if (part.gripBonus > 0) tagsHtml += `<span class="stat-tag pos">+${part.gripBonus}g Grip</span>`;
+        if (part.downforce > 15) tagsHtml += `<span class="stat-tag pos">+${part.downforce}kg Downforce</span>`;
+        if (part.brakeEff > 1.0) tagsHtml += `<span class="stat-tag pos">High Fade Resist</span>`;
+
+        html += `
+          <div class="part-card ${isInstalled ? 'active' : ''}" onclick="installPart('${currentCategory}', '${part.id}')">
+            <div class="part-name">${part.name}</div>
+            <div class="part-desc">${part.desc}</div>
+            <div class="part-stats-tags">${tagsHtml}</div>
+          </div>
+        `;
+      });
+
+      container.innerHTML = html;
+
+      const activePart = catData.parts.find(p => p.id === currentConfig[currentCategory]);
+      if (activePart && activePart.edu) {
+        document.getElementById("edu-title").innerText = `${catData.title} Principle`;
+        document.getElementById("edu-description").innerText = activePart.edu;
+      }
+    }
+
+    function installPart(category, partId) {
+      playPartInstallEffect();
+      currentConfig[category] = partId;
+
+      renderPartsList();
+      update3DVehicle();
+      updateDashboardUI();
+    }
+
+    /* Preset Configurations */
+    const PRESETS = {
+      stock: { ...BASE_STOCK_SPECS },
+      street: {
+        engine: "engine_sport",
+        turbo: "turbo_stage2",
+        exhaust: "exhaust_sport",
+        wheels: "wheels_forged",
+        suspension: "susp_sport",
+        brakes: "brakes_sport",
+        aero: "aero_club",
+        weight: "weight_stock"
+      },
+      track: {
+        engine: "engine_race",
+        turbo: "turbo_race",
+        exhaust: "exhaust_titanium",
+        wheels: "wheels_carbon",
+        suspension: "susp_track",
+        brakes: "brakes_carbon",
+        aero: "aero_race",
+        weight: "weight_club"
+      },
+      drag: {
+        engine: "engine_race",
+        turbo: "turbo_race",
+        exhaust: "exhaust_titanium",
+        wheels: "wheels_carbon",
+        suspension: "susp_stock",
+        brakes: "brakes_carbon",
+        aero: "aero_stock",
+        weight: "weight_race"
+      },
+      grip: {
+        engine: "engine_sport",
+        turbo: "turbo_stage2",
+        exhaust: "exhaust_titanium",
+        wheels: "wheels_carbon",
+        suspension: "susp_track",
+        brakes: "brakes_carbon",
+        aero: "aero_race",
+        weight: "weight_race"
+      },
+      eco: {
+        engine: "engine_stock",
+        turbo: "turbo_stock",
+        exhaust: "exhaust_sport",
+        wheels: "wheels_forged",
+        suspension: "susp_sport",
+        brakes: "brakes_stock",
+        aero: "aero_stock",
+        weight: "weight_club"
+      }
+    };
+
+    function applyPreset(presetKey) {
+      playPartInstallEffect();
+      const preset = PRESETS[presetKey];
+      if (!preset) return;
+
+      currentConfig = { ...BASE_STOCK_SPECS, ...preset };
+
+      document.querySelectorAll(".preset-chip").forEach(chip => {
+        chip.classList.toggle("active", chip.getAttribute("onclick").includes(presetKey));
+      });
+
+      renderPartsList();
+      update3DVehicle();
+      updateDashboardUI();
+    }
+
+    function resetToStock() {
+      applyPreset("stock");
+    }
+
+    /* ==========================================================================
+       7. SIMULATION RUNNER MODES (Drag Strip, Braking Test, Slalom)
+       ========================================================================== */
+    let simInterval = null;
+    let simIsRunning = false;
+
+    function switchSimMode(mode) {
+      playClickSound();
+      activeSimMode = mode;
+
+      document.querySelectorAll(".mode-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.getAttribute("onclick").includes(mode));
+      });
+
+      const trackGrid = document.getElementById("test-track-grid");
+      if (mode === "garage") {
+        if (trackGrid) trackGrid.setAttribute("visible", "false");
+        closeSimTestOverlay();
+      } else {
+        if (trackGrid) trackGrid.setAttribute("visible", "true");
+        openSimTestOverlay(mode);
+      }
+    }
+
+    function launchTestRun() {
+      switchSimMode("drag");
+    }
+
+    function openSimTestOverlay(mode) {
+      const modal = document.getElementById("sim-test-overlay");
+      const title = document.getElementById("test-modal-title");
+      if (modal) modal.classList.add("active");
+
+      document.querySelectorAll(".tree-light").forEach(l => l.classList.remove("lit"));
+      document.getElementById("live-speed-val").innerText = "0";
+      document.getElementById("live-rpm-val").innerText = "1000";
+      document.getElementById("live-gear-val").innerText = "1";
+      document.getElementById("live-g-val").innerText = "0.00";
+
+      if (mode === "drag") {
+        title.innerText = "0-100 km/h & 1/4-Mile Acceleration Test";
+      } else if (mode === "brake") {
+        title.innerText = "100-0 km/h Emergency Braking Test";
+      } else if (mode === "slalom") {
+        title.innerText = "Dynamic Slalom & Skidpad Lateral Grip Test";
+      }
+    }
+
+    function closeSimTestOverlay() {
+      const modal = document.getElementById("sim-test-overlay");
+      if (modal) modal.classList.remove("active");
+      if (simInterval) clearInterval(simInterval);
+      simIsRunning = false;
+    }
+
+    function executeActiveTestRun() {
+      if (simIsRunning) return;
+      playClickSound();
+      simIsRunning = true;
+
+      const triggerBtn = document.getElementById("sim-start-trigger-btn");
+      if (triggerBtn) triggerBtn.disabled = true;
+
+      const stats = calculatePhysics(currentConfig);
+
+      const y1 = document.getElementById("light-y1");
+      const y2 = document.getElementById("light-y2");
+      const y3 = document.getElementById("light-y3");
+      const green = document.getElementById("light-green");
+
+      y1.classList.remove("lit");
+      y2.classList.remove("lit");
+      y3.classList.remove("lit");
+      green.classList.remove("lit");
+
+      setTimeout(() => { if (y1) y1.classList.add("lit"); playClickSound(); }, 400);
+      setTimeout(() => { if (y2) y2.classList.add("lit"); playClickSound(); }, 800);
+      setTimeout(() => { if (y3) y3.classList.add("lit"); playClickSound(); }, 1200);
+      setTimeout(() => {
+        if (green) green.classList.add("lit");
+        startPhysicsTelemetryLoop(stats);
+      }, 1600);
+    }
+
+    function startPhysicsTelemetryLoop(stats) {
+      let currentSpeed = 0;
+      let currentRpm = 2500;
+      let currentGear = 1;
+      let elapsedSeconds = 0.0;
+      const dt = 0.05;
+
+      const time100El = document.getElementById("run-time-100");
+      const time200El = document.getElementById("run-time-200");
+      const quarterEl = document.getElementById("run-time-quarter");
+
+      time100El.innerText = "--.- s";
+      time200El.innerText = "--.- s";
+      quarterEl.innerText = "--.- s";
+
+      simInterval = setInterval(() => {
+        elapsedSeconds += dt;
+
+        if (currentSpeed < stats.topSpeed) {
+          const powerFactor = stats.hp / (stats.weight / 1000);
+          const dragPenalty = Math.pow(currentSpeed / 100, 2) * stats.cd * 0.4;
+          const deltaSpeed = (powerFactor * 0.12 - dragPenalty) * dt * 3.6;
+          currentSpeed = Math.min(stats.topSpeed, currentSpeed + Math.max(0.2, deltaSpeed));
+        }
+
+        currentRpm = 2000 + (currentSpeed % 55) * 110;
+        currentGear = Math.min(6, Math.floor(currentSpeed / 50) + 1);
+
+        const liveG = (stats.hp / stats.weight * 2.2 / (1 + currentSpeed * 0.01)).toFixed(2);
+
+        document.getElementById("live-speed-val").innerText = Math.round(currentSpeed);
+        document.getElementById("live-rpm-val").innerText = Math.round(currentRpm);
+        document.getElementById("live-gear-val").innerText = currentGear;
+        document.getElementById("live-g-val").innerText = liveG;
+
+        if (currentSpeed >= 100 && time100El.innerText.includes("-")) {
+          time100El.innerText = `${elapsedSeconds.toFixed(2)} s`;
+        }
+        if (currentSpeed >= 200 && time200El.innerText.includes("-")) {
+          time200El.innerText = `${elapsedSeconds.toFixed(2)} s`;
+        }
+        if (elapsedSeconds >= stats.quarterMileTime && quarterEl.innerText.includes("-")) {
+          quarterEl.innerText = `${stats.quarterMileTime}s @ ${stats.quarterMileSpeed}km/h`;
+        }
+
+        if (elapsedSeconds >= stats.quarterMileTime + 1.5) {
+          clearInterval(simInterval);
+          simIsRunning = false;
+          const triggerBtn = document.getElementById("sim-start-trigger-btn");
+          if (triggerBtn) triggerBtn.disabled = false;
+        }
+
+      }, dt * 1000);
+    }
+
+    /* ==========================================================================
+       8. STOCK VS MODIFIED SIDE-BY-SIDE COMPARISON MODAL
+       ========================================================================== */
+    function openCompareModal() {
+      playClickSound();
+      const modal = document.getElementById("compare-modal");
+      if (!modal) return;
+
+      const currentStats = calculatePhysics(currentConfig);
+      const stockStats = calculatePhysics(BASE_STOCK_SPECS);
+
+      const rows = [
+        { name: "Horsepower", stock: `${stockStats.hp} HP`, curr: `${currentStats.hp} HP`, delta: currentStats.hp - stockStats.hp, unit: " HP", isLowerBetter: false },
+        { name: "Peak Torque", stock: `${stockStats.torque} Nm`, curr: `${currentStats.torque} Nm`, delta: currentStats.torque - stockStats.torque, unit: " Nm", isLowerBetter: false },
+        { name: "Curb Weight", stock: `${stockStats.weight} kg`, curr: `${currentStats.weight} kg`, delta: currentStats.weight - stockStats.weight, unit: " kg", isLowerBetter: true },
+        { name: "Power-to-Weight", stock: `${stockStats.pwr} HP/t`, curr: `${currentStats.pwr} HP/t`, delta: (currentStats.pwr - stockStats.pwr).toFixed(1), unit: " HP/t", isLowerBetter: false },
+        { name: "0–100 km/h", stock: `${stockStats.accel0100} s`, curr: `${currentStats.accel0100} s`, delta: (currentStats.accel0100 - stockStats.accel0100).toFixed(1), unit: " s", isLowerBetter: true },
+        { name: "0–200 km/h", stock: `${stockStats.accel0200} s`, curr: `${currentStats.accel0200} s`, delta: (currentStats.accel0200 - stockStats.accel0200).toFixed(1), unit: " s", isLowerBetter: true },
+        { name: "1/4 Mile Time", stock: `${stockStats.quarterMileTime} s`, curr: `${currentStats.quarterMileTime} s`, delta: (currentStats.quarterMileTime - stockStats.quarterMileTime).toFixed(2), unit: " s", isLowerBetter: true },
+        { name: "Lateral Grip", stock: `${stockStats.lateralG} G`, curr: `${currentStats.lateralG} G`, delta: (currentStats.lateralG - stockStats.lateralG).toFixed(2), unit: " G", isLowerBetter: false },
+        { name: "100–0 Braking", stock: `${stockStats.brakeDist} m`, curr: `${currentStats.brakeDist} m`, delta: (currentStats.brakeDist - stockStats.brakeDist).toFixed(1), unit: " m", isLowerBetter: true },
+        { name: "Top Speed", stock: `${stockStats.topSpeed} km/h`, curr: `${currentStats.topSpeed} km/h`, delta: currentStats.topSpeed - stockStats.topSpeed, unit: " km/h", isLowerBetter: false },
+        { name: "Downforce @ 150", stock: `${stockStats.downforce} kg`, curr: `${currentStats.downforce} kg`, delta: currentStats.downforce - stockStats.downforce, unit: " kg", isLowerBetter: false },
+        { name: "Overall Index", stock: `${stockStats.perfScore}`, curr: `${currentStats.perfScore}`, delta: currentStats.perfScore - stockStats.perfScore, unit: " pts", isLowerBetter: false }
+      ];
+
+      let tbodyHtml = "";
+      rows.forEach(r => {
+        const diffNum = parseFloat(r.delta);
+        let deltaHtml = `<span style="color: var(--text-muted);">0</span>`;
+        if (Math.abs(diffNum) > 0.001) {
+          const isPos = diffNum > 0;
+          const improved = r.isLowerBetter ? !isPos : isPos;
+          const col = improved ? "var(--accent-green)" : "var(--accent-crimson)";
+          deltaHtml = `<span style="color: ${col}; font-weight: 700;">${isPos ? '+' : ''}${r.delta}${r.unit}</span>`;
+        }
+
+        tbodyHtml += `
+          <tr>
+            <td style="color: #fff; font-weight: 600;">${r.name}</td>
+            <td style="color: var(--text-muted);">${r.stock}</td>
+            <td style="color: #00f0ff; font-weight: 700;">${r.curr}</td>
+            <td>${deltaHtml}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById("compare-table-body").innerHTML = tbodyHtml;
+      modal.classList.add("active");
+    }
+
+    function closeCompareModal() {
+      const modal = document.getElementById("compare-modal");
+      if (modal) modal.classList.remove("active");
+    }
+
+    /* ==========================================================================
+       9. INITIALIZATION
+       ========================================================================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      renderPartsList();
+      update3DVehicle();
+      updateDashboardUI();
+
+      window.addEventListener("resize", () => {
+        const currentStats = calculatePhysics(currentConfig);
+        drawDynoCurve(currentStats);
+      });
+    });
+  </script>
+</body>
+</html>
